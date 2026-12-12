@@ -1,0 +1,32 @@
+# Maven build outputs
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+*.class
+
+# IDE & Editor config
+.vscode/
+.idea/
+*.iml
+*.iws
+*.ipr
+.classpath
+.project
+.settings/
+bin/
+
+# Local secrets, environment & uploads
+.env
+.env.*
+application-local.properties
+src/main/resources/application-local.properties
+uploads/
+
+# OS & Logs
+.DS_Store
+Thumbs.db
+*.log
+*.bak
+*.tmp
+*.swp
+node_modules/

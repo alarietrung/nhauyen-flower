@@ -1,0 +1,22 @@
+# Copy file nay thanh "application-local.properties" (da duoc .gitignore) de cau hinh cuc bo.
+
+# Database MySQL / MariaDB (XAMPP)
+spring.datasource.url=jdbc:mysql://localhost:3306/nhauyen_flower_db?useSSL=false&serverTimezone=Asia/Ho_Chi_Minh&allowPublicKeyRetrieval=true
+spring.datasource.username=root
+spring.datasource.password=
+
+# Gmail SMTP (dung App Password, khong commit len Git)
+spring.mail.username=your_email@gmail.com
+spring.mail.password=your_gmail_app_password
+app.mail.from=your_email@gmail.com
+app.mail.admin-recipient=shop_owner@gmail.com
+
+# Khoi tao tai khoan Admin lan dau
+app.admin.seed-enabled=true
+app.admin.username=admin
+app.admin.password=ChangeMe@123
+app.admin.email=admin@nhauyenflower.local
+
+# Thu muc luu anh upload & Hotline cua hang
+app.upload.dir=uploads/images
+app.shop.phone=0901234567

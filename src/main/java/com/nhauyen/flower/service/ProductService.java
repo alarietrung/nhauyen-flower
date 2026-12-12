@@ -136,7 +136,8 @@ public class ProductService {
             product.setImage(form.getImage());
         }
 
-        return productRepository.save(product);
+        Product saved = productRepository.save(product);
+        return productRepository.findWithCategoryById(saved.getId()).orElse(saved);
     }
 
     @Transactional

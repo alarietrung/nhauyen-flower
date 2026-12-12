@@ -1,0 +1,77 @@
+@import "tailwindcss";
+@source "../../src/main/java";
+
+@layer base {
+  body {
+    font-family: 'Quicksand', sans-serif;
+    background-color: #FFFAFA;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, h5, h6, .font-heading {
+    font-family: 'Playfair Display', serif;
+  }
+}
+
+.hero-banner {
+  background: linear-gradient(45deg, #fbcfe8, #fce7f3);
+  height: 68vh;
+  min-height: 460px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-banner::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.28)), url('/images/banner.webp');
+  background-size: cover;
+  background-position: center;
+  animation: subtleZoom 20s infinite alternate;
+  z-index: 1;
+}
+
+@keyframes subtleZoom {
+  from { transform: scale(1); }
+  to { transform: scale(1.05); }
+}
+
+.hero-content {
+  position: relative;
+  z-index: 2;
+  background-color: rgba(0, 0, 0, 0.32);
+  backdrop-filter: blur(6px);
+  padding: 2.5rem 3.5rem;
+  border-radius: 1.25rem;
+  text-align: center;
+  color: white;
+  animation: fadeInSlideUp 0.9s ease-out;
+}
+
+@keyframes fadeInSlideUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.petal {
+  position: fixed;
+  font-size: 1.5rem;
+  pointer-events: none;
+  z-index: 9999;
+  animation: fall var(--fall-duration, 3s) linear forwards;
+}
+
+@keyframes fall {
+  0% { transform: translateY(0) rotate(0deg); opacity: 0.9; }
+  100% { transform: translateY(200px) rotate(360deg); opacity: 0; }
+}
+
+@media (max-width: 768px) {
+  .hero-content {
+    padding: 1.75rem 1.25rem;
+  }
+}

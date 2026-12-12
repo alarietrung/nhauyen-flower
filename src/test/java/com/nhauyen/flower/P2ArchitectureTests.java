@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -24,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
@@ -58,7 +59,6 @@ class P2ArchitectureTests {
     @Autowired
     private OrderService orderService;
 
-    private Category category;
     private Product orderedProduct;
     private Product unusedProduct;
 
@@ -75,7 +75,7 @@ class P2ArchitectureTests {
         User customer = new User("customer1", passwordEncoder.encode("Secret123"), "Khách Hàng Một", "USER", "cust1@example.com");
         userRepository.save(customer);
 
-        category = categoryRepository.save(new Category("Hoa Sinh Nhật"));
+        Category category = categoryRepository.save(new Category("Hoa Sinh Nhật"));
         orderedProduct = productRepository.save(new Product("Bó Hoa Hướng Dương", new BigDecimal("450000.00"), "hoasn1.jpg", "Rực rỡ", category));
         unusedProduct = productRepository.save(new Product("Bó Hoa Tạm", new BigDecimal("150000.00"), "hoat1.jpg", "Tạm", category));
 
@@ -105,16 +105,16 @@ class P2ArchitectureTests {
         assertTrue(unusedMsg.contains("xóa"));
         assertFalse(productRepository.existsById(unusedProduct.getId()));
 
-        // Storefront hides soft-deleted product
-        mockMvc.perform(get("/"))
+        // Storefront API hides soft-deleted product
+        mockMvc.perform(get("/api/products"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("Bó Hoa Hướng Dương"))));
 
-        // Customer profile still renders historical order even with open-in-view=false
-        mockMvc.perform(get("/profile").with(user("customer1").roles("USER")))
+        // Customer profile API returns historical order even with open-in-view=false
+        mockMvc.perform(get("/api/profile").with(user("customer1").roles("USER")))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Bó Hoa Hướng Dương")))
-                .andExpect(content().string(containsString("900,000 đ")));
+                .andExpect(jsonPath("$.orders[0].totalAmount").value(900000))
+                .andExpect(jsonPath("$.orders[0].items[0].productName").value("Bó Hoa Hướng Dương"));
     }
 
     @Test
@@ -126,24 +126,25 @@ class P2ArchitectureTests {
         assertEquals(1, stats.pendingOrderCount());
         assertEquals(0, new BigDecimal("900000.00").compareTo(stats.totalRevenue()));
 
-        mockMvc.perform(get("/admin/orders")
+        mockMvc.perform(get("/api/admin/orders")
                         .param("status", "CANCELLED")
                         .param("keyword", "Bị Hủy")
                         .with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Khách Bị Hủy")))
-                .andExpect(content().string(not(containsString("Khách Hàng Một"))));
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].customerName").value("Khách Bị Hủy"));
 
         Order pendingOrder = orderRepository.findAll().stream()
                 .filter(o -> o.getStatus() == OrderStatus.PENDING)
                 .findFirst().orElseThrow();
 
-        mockMvc.perform(post("/admin/orders/update-status/" + pendingOrder.getId())
-                        .param("status", "COMPLETED")
+        mockMvc.perform(patch("/api/admin/orders/" + pendingOrder.getId() + "/status")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"COMPLETED\"}")
                         .with(user("admin").roles("ADMIN"))
                         .with(csrf()))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/admin/orders/view/" + pendingOrder.getId()));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.order.status").value("COMPLETED"));
 
         assertEquals(OrderStatus.COMPLETED, orderRepository.findById(pendingOrder.getId()).orElseThrow().getStatus());
     }

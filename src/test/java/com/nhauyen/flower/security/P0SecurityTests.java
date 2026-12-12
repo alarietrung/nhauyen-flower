@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -17,6 +18,8 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -64,14 +67,20 @@ class P0SecurityTests {
 
     @Test
     void resetPasswordBypassWithoutVerifiedOtpIsRejected() throws Exception {
-        mockMvc.perform(post("/reset_password")
+        String body = """
+                {
+                  "email": "victim@example.com",
+                  "token": "fake-token",
+                  "password": "Hacked123",
+                  "confirmPassword": "Hacked123"
+                }
+                """;
+        mockMvc.perform(post("/api/auth/reset-password")
                         .with(csrf())
-                        .param("email", "victim@example.com")
-                        .param("password", "Hacked123")
-                        .param("confirmPassword", "Hacked123"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("forgot_password"))
-                .andExpect(model().attributeExists("error"));
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").exists());
 
         User unchanged = userRepository.findByUsername("victim_user");
         assertTrue(passwordEncoder.matches("OriginalPass123", unchanged.getPassword()));
@@ -86,13 +95,12 @@ class P0SecurityTests {
         victim.setResetOtpAttempts(0);
         userRepository.save(victim);
 
-        mockMvc.perform(post("/verify_otp")
+        mockMvc.perform(post("/api/auth/verify-otp")
                         .with(csrf())
-                        .param("email", "victim@example.com")
-                        .param("otp", "123456"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("verify_otp"))
-                .andExpect(model().attributeExists("error"));
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"victim@example.com\",\"otp\":\"123456\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").exists());
 
         // 2. Brute force 5 wrong attempts locks OTP
         victim = userRepository.findByUsername("victim_user");
@@ -102,12 +110,11 @@ class P0SecurityTests {
         userRepository.save(victim);
 
         for (int i = 0; i < 5; i++) {
-            mockMvc.perform(post("/verify_otp")
+            mockMvc.perform(post("/api/auth/verify-otp")
                             .with(csrf())
-                            .param("email", "victim@example.com")
-                            .param("otp", "000000"))
-                    .andExpect(status().isOk())
-                    .andExpect(view().name("verify_otp"));
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"email\":\"victim@example.com\",\"otp\":\"000000\"}"))
+                    .andExpect(status().isBadRequest());
         }
 
         User locked = userRepository.findByUsername("victim_user");
@@ -120,84 +127,89 @@ class P0SecurityTests {
         userRepository.save(locked);
 
         MockHttpSession session = new MockHttpSession();
-        MvcResult verifyResult = mockMvc.perform(post("/verify_otp")
+        MvcResult verifyResult = mockMvc.perform(post("/api/auth/verify-otp")
                         .session(session)
                         .with(csrf())
-                        .param("email", "victim@example.com")
-                        .param("otp", "777888"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"victim@example.com\",\"otp\":\"777888\"}"))
                 .andExpect(status().isOk())
-                .andExpect(view().name("reset_password_form"))
-                .andExpect(model().attributeExists("resetToken"))
+                .andExpect(jsonPath("$.verified").value(true))
+                .andExpect(jsonPath("$.resetToken").exists())
                 .andReturn();
 
-        String resetToken = (String) verifyResult.getModelAndView().getModel().get("resetToken");
-        assertNotNull(resetToken);
+        String responseBody = verifyResult.getResponse().getContentAsString();
+        Matcher matcher = Pattern.compile("\"resetToken\":\"([^\"]+)\"").matcher(responseBody);
+        assertTrue(matcher.find());
+        String resetToken = matcher.group(1);
 
-        mockMvc.perform(post("/reset_password")
+        String resetBody = String.format(
+                "{\"email\":\"victim@example.com\",\"token\":\"%s\",\"password\":\"NewStrongPass1\",\"confirmPassword\":\"NewStrongPass1\"}",
+                resetToken
+        );
+
+        mockMvc.perform(post("/api/auth/reset-password")
                         .session(session)
                         .with(csrf())
-                        .param("email", "victim@example.com")
-                        .param("token", resetToken)
-                        .param("password", "NewStrongPass1")
-                        .param("confirmPassword", "NewStrongPass1"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/login?reset_success"));
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(resetBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true));
 
         User updated = userRepository.findByUsername("victim_user");
         assertTrue(passwordEncoder.matches("NewStrongPass1", updated.getPassword()));
         assertNull(updated.getResetVerifiedToken());
 
         // Replay of the same token fails
-        mockMvc.perform(post("/reset_password")
+        mockMvc.perform(post("/api/auth/reset-password")
                         .session(session)
                         .with(csrf())
-                        .param("email", "victim@example.com")
-                        .param("token", resetToken)
-                        .param("password", "AnotherPass1")
-                        .param("confirmPassword", "AnotherPass1"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("forgot_password"));
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(resetBody))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
     void duplicateEmailRegistrationIsRejected() throws Exception {
-        mockMvc.perform(post("/register")
+        String body = """
+                {
+                  "fullName": "Another User",
+                  "email": "VICTIM@example.com",
+                  "username": "another_user",
+                  "password": "Pass1234",
+                  "confirmPassword": "Pass1234"
+                }
+                """;
+        mockMvc.perform(post("/api/auth/register")
                         .with(csrf())
-                        .param("fullName", "Another User")
-                        .param("email", "VICTIM@example.com")
-                        .param("username", "another_user")
-                        .param("password", "Pass1234")
-                        .param("confirmPassword", "Pass1234"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("register"))
-                .andExpect(model().attributeExists("error"));
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").exists());
 
         assertNull(userRepository.findByUsername("another_user"));
     }
 
     @Test
-    void stateChangingEndpointsRejectGetAndRequireCsrfAndAdminRole() throws Exception {
-        // GET mutations blocked (405)
-        mockMvc.perform(get("/cart/add/1"))
-                .andExpect(status().isMethodNotAllowed());
+    void apiMutationsRequireCsrfAndAdminEndpointsEnforceRoleAndReturnJson() throws Exception {
+        // Unauthenticated admin API call returns 401 JSON (not HTML redirect)
+        mockMvc.perform(get("/api/admin/dashboard"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error").exists());
 
-        mockMvc.perform(get("/admin/products/delete/1").with(user("admin").roles("ADMIN")))
+        // GET mutation blocked (405)
+        mockMvc.perform(get("/api/cart/items/1"))
                 .andExpect(status().isMethodNotAllowed());
 
         // POST without CSRF blocked (403)
-        mockMvc.perform(post("/cart/add/1"))
+        mockMvc.perform(post("/api/cart/items/1"))
                 .andExpect(status().isForbidden());
-
-        // POST with CSRF succeeds
-        mockMvc.perform(post("/cart/add/1").with(csrf()))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/cart"));
 
         // Non-admin user cannot delete admin resource
-        mockMvc.perform(post("/admin/products/delete/1")
+        mockMvc.perform(delete("/api/admin/products/1")
                         .with(user("victim_user").roles("USER"))
                         .with(csrf()))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error").exists());
     }
 
     @Test
@@ -206,14 +218,13 @@ class P0SecurityTests {
                 "imageFile", "evil.png", "image/png", "not-an-image".getBytes(StandardCharsets.UTF_8)
         );
 
-        mockMvc.perform(multipart("/admin/products/save")
+        mockMvc.perform(multipart("/api/admin/products")
                         .file(fakeFile)
                         .param("name", "Test Hoa")
                         .param("price", "100000")
                         .with(user("admin").roles("ADMIN"))
                         .with(csrf()))
-                .andExpect(status().isOk())
-                .andExpect(view().name("admin/product-form"))
-                .andExpect(model().attributeExists("error"));
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").exists());
     }
 }

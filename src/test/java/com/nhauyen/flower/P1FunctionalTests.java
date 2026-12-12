@@ -14,18 +14,17 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
 import java.util.List;
 
-import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
@@ -67,13 +66,16 @@ class P1FunctionalTests {
 
     @Test
     void searchAndCategoryPaginationPreserveFilterParametersAndClampNegativePage() throws Exception {
-        mockMvc.perform(get("/search").param("keyword", "Hồng").param("page", "0"))
+        mockMvc.perform(get("/api/products").param("keyword", "Hồng").param("page", "1"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("/search?keyword=H%E1%BB%93ng&amp;page=1")));
+                .andExpect(jsonPath("$.currentPage").value(1))
+                .andExpect(jsonPath("$.totalPages").value(2))
+                .andExpect(jsonPath("$.items.length()").value(3));
 
-        mockMvc.perform(get("/category/" + rosesCategory.getId()).param("page", "-3"))
+        mockMvc.perform(get("/api/products").param("categoryId", String.valueOf(rosesCategory.getId())).param("page", "-3"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("/category/" + rosesCategory.getId() + "?page=1")));
+                .andExpect(jsonPath("$.currentPage").value(0))
+                .andExpect(jsonPath("$.categoryName").value("Hoa Hồng"));
     }
 
     @Test
@@ -81,67 +83,77 @@ class P1FunctionalTests {
         Product product = productRepository.findAll().get(0);
         MockHttpSession session = new MockHttpSession();
 
-        // Empty checkout redirects back to cart
-        mockMvc.perform(post("/checkout")
+        // Empty checkout returns 400
+        String validCheckoutBody = """
+                {
+                  "name": "Nguyen Van A",
+                  "phone": "0912345678",
+                  "email": "khach@example.com",
+                  "address": "Trang Bom, Dong Nai",
+                  "note": "Giao som"
+                }
+                """;
+
+        mockMvc.perform(post("/api/orders/checkout")
                         .session(session)
                         .with(csrf())
-                        .param("name", "Nguyen Van A")
-                        .param("phone", "0912345678")
-                        .param("address", "123 Le Loi"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/cart"));
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(validCheckoutBody))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").exists());
         assertEquals(0, orderRepository.count());
 
         // Add product to cart
-        mockMvc.perform(post("/cart/add/" + product.getId()).session(session).with(csrf()))
-                .andExpect(status().is3xxRedirection());
+        mockMvc.perform(post("/api/cart/items/" + product.getId()).session(session).with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalQuantity").value(1));
 
         // Negative quantity removes item instead of making total negative
-        mockMvc.perform(post("/cart/update")
+        mockMvc.perform(put("/api/cart/items/" + product.getId())
                         .session(session)
                         .with(csrf())
-                        .param("id", String.valueOf(product.getId()))
-                        .param("qty", "-5"))
-                .andExpect(status().is3xxRedirection());
-
-        mockMvc.perform(get("/cart").session(session))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"quantity\":-5}"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Giỏ hàng của bạn đang trống")));
+                .andExpect(jsonPath("$.totalQuantity").value(0));
 
         // Re-add quantity 2, then admin updates price in DB before checkout
-        mockMvc.perform(post("/cart/add/" + product.getId()).session(session).with(csrf()));
-        mockMvc.perform(post("/cart/update")
-                        .session(session)
-                        .with(csrf())
-                        .param("id", String.valueOf(product.getId()))
-                        .param("qty", "2"));
+        mockMvc.perform(post("/api/cart/items/" + product.getId()).session(session).with(csrf()));
+        mockMvc.perform(put("/api/cart/items/" + product.getId())
+                .session(session)
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"quantity\":2}"));
 
         product.setPrice(new BigDecimal("300000.00"));
         productRepository.save(product);
 
         // Invalid phone fails validation
-        mockMvc.perform(post("/checkout")
+        String invalidPhoneBody = """
+                {
+                  "name": "Nguyen Van A",
+                  "phone": "abc",
+                  "address": "Trang Bom"
+                }
+                """;
+        mockMvc.perform(post("/api/orders/checkout")
                         .session(session)
                         .with(csrf())
-                        .param("name", "Nguyen Van A")
-                        .param("phone", "abc")
-                        .param("address", "Trang Bom"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("checkout"))
-                .andExpect(model().attributeExists("error"));
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(invalidPhoneBody))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").exists());
         assertEquals(0, orderRepository.count());
 
         // Valid checkout computes total from authoritative DB price (2 * 300,000 = 600,000)
-        mockMvc.perform(post("/checkout")
+        mockMvc.perform(post("/api/orders/checkout")
                         .session(session)
                         .with(csrf())
-                        .param("name", "Nguyen Van A")
-                        .param("phone", "0912345678")
-                        .param("email", "khach@example.com")
-                        .param("address", "Trang Bom, Dong Nai")
-                        .param("note", "Giao som"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/order-success"));
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(validCheckoutBody))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.order.totalAmount").value(600000));
 
         List<Order> savedOrders = orderRepository.findAll();
         assertEquals(1, savedOrders.size());
@@ -150,28 +162,25 @@ class P1FunctionalTests {
     }
 
     @Test
-    void deletingCategoryWithProductsIsBlockedAndMissingAdminIdsRedirectGracefully() throws Exception {
+    void deletingCategoryWithProductsIsBlockedAndMissingAdminIdsReturn404() throws Exception {
         long initialProducts = productRepository.count();
 
-        mockMvc.perform(post("/admin/categories/delete/" + rosesCategory.getId())
+        mockMvc.perform(delete("/api/admin/categories/" + rosesCategory.getId())
                         .with(user("admin").roles("ADMIN"))
                         .with(csrf()))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/admin/categories"))
-                .andExpect(flash().attributeExists("error"));
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").exists());
 
         assertTrue(categoryRepository.existsById(rosesCategory.getId()));
         assertEquals(initialProducts, productRepository.count());
 
-        mockMvc.perform(get("/admin/products/edit/999999").with(user("admin").roles("ADMIN")))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/admin/products"))
-                .andExpect(flash().attributeExists("error"));
+        mockMvc.perform(get("/api/admin/products/999999").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").exists());
 
-        mockMvc.perform(get("/admin/orders/view/999999").with(user("admin").roles("ADMIN")))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/admin/orders"))
-                .andExpect(flash().attributeExists("error"));
+        mockMvc.perform(get("/api/admin/orders/999999").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").exists());
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.nhauyen.flower.entity;
 
 import jakarta.persistence.*;
+import java.math.BigDecimal;
 
 @Entity
 @Table(name = "order_details")
@@ -10,42 +11,37 @@ public class OrderDetail {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private int quantity; // Số lượng mua
-    private double price; // Giá tại thời điểm mua
+    @Column(nullable = false)
+    private int quantity;
 
-    // Liên kết ngược về Đơn hàng (N-1)
-    @ManyToOne
-    @JoinColumn(name = "order_id")
+    @Column(nullable = false, precision = 15, scale = 2)
+    private BigDecimal price;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "order_id", nullable = false)
     private Order order;
 
-    // Liên kết về Sản phẩm (N-1)
-    @ManyToOne
-    @JoinColumn(name = "product_id")
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "product_id", nullable = false)
     private Product product;
 
-    // --- Constructor ---
     public OrderDetail() {}
 
-    public OrderDetail(Order order, Product product, int quantity, double price) {
+    public OrderDetail(Order order, Product product, int quantity, BigDecimal price) {
         this.order = order;
         this.product = product;
         this.quantity = quantity;
         this.price = price;
     }
 
-    // --- Getter & Setter ---
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
-
     public int getQuantity() { return quantity; }
     public void setQuantity(int quantity) { this.quantity = quantity; }
-
-    public double getPrice() { return price; }
-    public void setPrice(double price) { this.price = price; }
-
+    public BigDecimal getPrice() { return price; }
+    public void setPrice(BigDecimal price) { this.price = price; }
     public Order getOrder() { return order; }
     public void setOrder(Order order) { this.order = order; }
-
     public Product getProduct() { return product; }
     public void setProduct(Product product) { this.product = product; }
 }

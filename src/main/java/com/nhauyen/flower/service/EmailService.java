@@ -1,7 +1,6 @@
 package com.nhauyen.flower.service;
 
 import com.nhauyen.flower.entity.Order;
-import com.nhauyen.flower.entity.OrderDetail;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
@@ -15,6 +14,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.util.HtmlUtils;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.List;
@@ -43,7 +44,7 @@ public class EmailService {
         this.mailSenderProvider = mailSenderProvider;
     }
 
-    public record OrderLineSnapshot(String productName, int quantity, double unitPrice) {}
+    public record OrderLineSnapshot(String productName, int quantity, BigDecimal unitPrice) {}
 
     public record OrderEmailSnapshot(
             Long orderId,
@@ -52,7 +53,7 @@ public class EmailService {
             String customerEmail,
             String customerAddress,
             String note,
-            double totalAmount,
+            BigDecimal totalAmount,
             List<OrderLineSnapshot> items
     ) {
         public static OrderEmailSnapshot from(Order order) {
@@ -60,7 +61,7 @@ public class EmailService {
                     .map(d -> new OrderLineSnapshot(
                             d.getProduct() != null ? d.getProduct().getName() : "Sản phẩm hoa",
                             d.getQuantity(),
-                            d.getPrice()))
+                            d.getPrice() != null ? d.getPrice() : BigDecimal.ZERO))
                     .toList();
             return new OrderEmailSnapshot(
                     order.getId(),
@@ -69,7 +70,7 @@ public class EmailService {
                     order.getCustomerEmail(),
                     order.getCustomerAddress(),
                     order.getNote(),
-                    order.getTotalAmount(),
+                    order.getTotalAmount() != null ? order.getTotalAmount() : BigDecimal.ZERO,
                     lines
             );
         }
@@ -151,11 +152,12 @@ public class EmailService {
     public String buildOrderHtml(OrderEmailSnapshot snapshot) {
         StringBuilder rows = new StringBuilder();
         for (OrderLineSnapshot line : snapshot.items()) {
+            BigDecimal lineTotal = line.unitPrice().multiply(BigDecimal.valueOf(line.quantity()));
             rows.append("<tr>")
                     .append("<td style='padding:8px;border-bottom:1px solid #f3f4f6;'>").append(HtmlUtils.htmlEscape(line.productName())).append("</td>")
                     .append("<td style='padding:8px;border-bottom:1px solid #f3f4f6;text-align:center;'>").append(line.quantity()).append("</td>")
                     .append("<td style='padding:8px;border-bottom:1px solid #f3f4f6;text-align:right;'>").append(formatVnd(line.unitPrice())).append("</td>")
-                    .append("<td style='padding:8px;border-bottom:1px solid #f3f4f6;text-align:right;font-weight:bold;'>").append(formatVnd(line.unitPrice() * line.quantity())).append("</td>")
+                    .append("<td style='padding:8px;border-bottom:1px solid #f3f4f6;text-align:right;font-weight:bold;'>").append(formatVnd(lineTotal)).append("</td>")
                     .append("</tr>");
         }
 
@@ -181,11 +183,12 @@ public class EmailService {
                 + "</div>";
     }
 
-    private String formatVnd(double amount) {
+    private String formatVnd(BigDecimal amount) {
         DecimalFormatSymbols symbols = new DecimalFormatSymbols(Locale.forLanguageTag("vi-VN"));
         symbols.setGroupingSeparator(',');
         DecimalFormat df = new DecimalFormat("#,##0", symbols);
-        return df.format(Math.round(amount)) + " đ";
+        BigDecimal safe = amount != null ? amount.setScale(0, RoundingMode.HALF_UP) : BigDecimal.ZERO;
+        return df.format(safe) + " đ";
     }
 
     private String nullToEmpty(String s) {

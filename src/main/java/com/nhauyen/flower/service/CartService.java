@@ -6,6 +6,7 @@ import com.nhauyen.flower.repository.ProductRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.web.context.annotation.SessionScope;
 
+import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -23,22 +24,23 @@ public class CartService {
         this.productRepository = productRepository;
     }
 
-    public void add(Long id) {
+    public boolean add(Long id) {
         if (id == null) {
-            return;
+            return false;
         }
         CartItem item = items.get(id);
         if (item != null) {
             item.setQuantity(Math.min(item.getQuantity() + 1, MAX_ITEM_QUANTITY));
             items.put(id, item);
-        } else {
-            Product product = productRepository.findById(id).orElse(null);
-            if (product != null) {
-                double unitPrice = product.getPrice() != null ? Math.max(0.0, product.getPrice()) : 0.0;
-                item = new CartItem(product.getId(), product.getName(), unitPrice, 1, product.getImage());
-                items.put(id, item);
-            }
+            return true;
         }
+        Product product = productRepository.findById(id).orElse(null);
+        if (product == null || !product.isActive()) {
+            return false;
+        }
+        BigDecimal unitPrice = product.getPrice() != null ? product.getPrice().max(BigDecimal.ZERO) : BigDecimal.ZERO;
+        items.put(id, new CartItem(product.getId(), product.getName(), unitPrice, 1, product.getImage()));
+        return true;
     }
 
     public void remove(Long id) {
@@ -74,9 +76,9 @@ public class CartService {
                 .sum();
     }
 
-    public double getAmount() {
+    public BigDecimal getAmount() {
         return items.values().stream()
-                .mapToDouble(item -> item.getQuantity() * item.getPrice())
-                .sum();
+                .map(CartItem::getLineTotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 }

@@ -17,6 +17,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import static org.hamcrest.Matchers.containsString;
@@ -60,7 +61,7 @@ class P1FunctionalTests {
 
         rosesCategory = categoryRepository.save(new Category("Hoa Hồng"));
         for (int i = 1; i <= 15; i++) {
-            productRepository.save(new Product("Hoa Hồng Đỏ " + i, 250000.0, "hoa1.png", "Mô tả " + i, rosesCategory));
+            productRepository.save(new Product("Hoa Hồng Đỏ " + i, new BigDecimal("250000.00"), "hoa1.png", "Mô tả " + i, rosesCategory));
         }
     }
 
@@ -115,7 +116,7 @@ class P1FunctionalTests {
                         .param("id", String.valueOf(product.getId()))
                         .param("qty", "2"));
 
-        product.setPrice(300000.0);
+        product.setPrice(new BigDecimal("300000.00"));
         productRepository.save(product);
 
         // Invalid phone fails validation
@@ -144,7 +145,7 @@ class P1FunctionalTests {
 
         List<Order> savedOrders = orderRepository.findAll();
         assertEquals(1, savedOrders.size());
-        assertEquals(600000.0, savedOrders.get(0).getTotalAmount());
+        assertEquals(0, new BigDecimal("600000.00").compareTo(savedOrders.get(0).getTotalAmount()));
         assertEquals("khach@example.com", savedOrders.get(0).getCustomerEmail());
     }
 
@@ -182,23 +183,23 @@ class P1FunctionalTests {
                 "a@b.com",
                 "Dong Nai",
                 "Ghi chú",
-                500000.0,
-                List.of(new EmailService.OrderLineSnapshot("Hoa Hồng", 2, 250000.0))
+                new BigDecimal("500000.00"),
+                List.of(new EmailService.OrderLineSnapshot("Hoa Hồng", 2, new BigDecimal("250000.00")))
         );
         String html = emailService.buildOrderHtml(snapshot);
         assertTrue(html.contains("&lt;script&gt;alert(1)&lt;/script&gt;"));
         assertFalse(html.contains("<script>alert(1)</script>"));
         assertTrue(html.contains("500,000 đ"));
         assertTrue(html.contains("Hoa Hồng"));
-        // Also test via Order entity conversion
+
         Order order = new Order();
         order.setId(42L);
         order.setCustomerName("<script>alert(1)</script>");
         order.setCustomerPhone("0912345678");
         order.setCustomerAddress("Dong Nai");
-        order.setTotalAmount(500000.0);
-        Product p = new Product("Hoa Hồng", 250000.0, "hoa1.png", "", rosesCategory);
-        order.setOrderDetails(List.of(new OrderDetail(order, p, 2, 250000.0)));
+        order.setTotalAmount(new BigDecimal("500000.00"));
+        Product p = new Product("Hoa Hồng", new BigDecimal("250000.00"), "hoa1.png", "", rosesCategory);
+        order.setOrderDetails(List.of(new OrderDetail(order, p, 2, new BigDecimal("250000.00"))));
         assertDoesNotThrow(() -> emailService.sendOrderConfirmation(order));
     }
 }

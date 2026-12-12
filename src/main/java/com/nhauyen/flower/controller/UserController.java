@@ -1,13 +1,15 @@
 package com.nhauyen.flower.controller;
 
+import com.nhauyen.flower.dto.ProfileUpdateForm;
 import com.nhauyen.flower.entity.User;
-import com.nhauyen.flower.repository.OrderRepository;
-import com.nhauyen.flower.repository.UserRepository;
+import com.nhauyen.flower.service.OrderService;
+import com.nhauyen.flower.service.UserService;
+import jakarta.validation.Valid;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.util.StringUtils;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -16,43 +18,44 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @Controller
 public class UserController {
 
-    private final UserRepository userRepository;
-    private final OrderRepository orderRepository;
+    private final UserService userService;
+    private final OrderService orderService;
 
-    public UserController(UserRepository userRepository, OrderRepository orderRepository) {
-        this.userRepository = userRepository;
-        this.orderRepository = orderRepository;
+    public UserController(UserService userService, OrderService orderService) {
+        this.userService = userService;
+        this.orderService = orderService;
     }
 
     @GetMapping("/profile")
     public String showProfile(Model model) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        String username = auth.getName();
-
-        User user = userRepository.findByUsername(username);
+        User user = userService.findByUsername(auth.getName());
         if (user == null) {
             return "redirect:/login";
         }
-        model.addAttribute("user", user);
-        model.addAttribute("orders", orderRepository.findByAccountUsernameOrderByIdDesc(username));
+        ProfileUpdateForm profileForm = new ProfileUpdateForm();
+        profileForm.setFullName(user.getFullName());
 
+        model.addAttribute("user", user);
+        model.addAttribute("profileForm", profileForm);
+        model.addAttribute("orders", orderService.getOrderHistoryForUser(user));
         return "profile";
     }
 
     @PostMapping("/profile/update")
-    public String updateProfile(@ModelAttribute("user") User updatedUser, RedirectAttributes redirectAttributes) {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        User currentUser = userRepository.findByUsername(auth.getName());
-        if (currentUser == null) {
-            return "redirect:/login";
-        }
-        if (updatedUser == null || !StringUtils.hasText(updatedUser.getFullName())) {
-            redirectAttributes.addFlashAttribute("error", "Họ và tên không được để trống.");
+    public String updateProfile(@Valid @ModelAttribute("profileForm") ProfileUpdateForm form,
+                                BindingResult bindingResult,
+                                RedirectAttributes redirectAttributes) {
+        if (bindingResult.hasErrors()) {
+            redirectAttributes.addFlashAttribute("error", bindingResult.getAllErrors().get(0).getDefaultMessage());
             return "redirect:/profile";
         }
-
-        currentUser.setFullName(updatedUser.getFullName().trim());
-        userRepository.save(currentUser);
-        return "redirect:/profile?success";
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        try {
+            userService.updateProfile(auth.getName(), form);
+            return "redirect:/profile?success";
+        } catch (IllegalStateException e) {
+            return "redirect:/login";
+        }
     }
 }

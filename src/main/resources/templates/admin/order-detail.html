@@ -24,14 +24,12 @@
             <div>
                 <div class="flex items-center gap-3 mb-1">
                     <h1 class="text-3xl font-heading font-bold text-gray-800">Đơn hàng <span class="text-pink-600" th:text="'#' + ${order.id}">#1</span></h1>
-                    <span th:class="${order.status == 'CHỜ DUYỆT' ? 'bg-yellow-100 text-yellow-700' : 
-                                     (order.status == 'HOÀN THÀNH' ? 'bg-green-100 text-green-700' : 
-                                     (order.status == 'ĐÃ HỦY' ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'))} + ' px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide'"
-                          th:text="${order.status}">
+                    <span th:class="${order.status.badgeClass} + ' px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide'"
+                          th:text="${order.status.label}">
                     </span>
                 </div>
                 <p class="text-gray-500 text-sm">
-                    <i class="far fa-clock mr-1"></i> Ngày đặt: <span th:text="${#dates.format(order.createdAt, 'dd/MM/yyyy HH:mm')}"></span>
+                    <i class="far fa-clock mr-1"></i> Ngày đặt: <span th:text="${#temporals.format(order.createdAt, 'dd/MM/yyyy HH:mm')}"></span>
                 </p>
             </div>
             <a href="/admin/orders" class="mt-4 md:mt-0 px-5 py-2 rounded-full bg-gray-100 text-gray-600 hover:bg-gray-200 font-bold text-sm transition flex items-center gap-2">
@@ -77,10 +75,8 @@
                     <form th:action="@{/admin/orders/update-status/{id}(id=${order.id})}" method="post" class="space-y-4">
                         <div class="relative">
                             <select name="status" class="w-full appearance-none border border-gray-200 bg-gray-50 text-gray-700 py-3 px-4 pr-8 rounded-xl leading-tight focus:outline-none focus:bg-white focus:border-pink-500 font-bold">
-                                <option value="CHỜ DUYỆT" th:selected="${order.status == 'CHỜ DUYỆT'}">🟡 Chờ Duyệt</option>
-                                <option value="ĐANG GIAO" th:selected="${order.status == 'ĐANG GIAO'}">🔵 Đang Giao</option>
-                                <option value="HOÀN THÀNH" th:selected="${order.status == 'HOÀN THÀNH'}">🟢 Hoàn Thành</option>
-                                <option value="ĐÃ HỦY" th:selected="${order.status == 'ĐÃ HỦY'}">🔴 Hủy Đơn</option>
+                                <option th:each="st : ${statuses}" th:value="${st.name()}" th:text="${st.label}"
+                                        th:selected="${order.status == st}"></option>
                             </select>
                             <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
                                 <i class="fas fa-chevron-down text-xs"></i>

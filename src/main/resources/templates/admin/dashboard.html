@@ -98,6 +98,8 @@
                 <div>
                     <p class="text-gray-500 text-sm font-bold uppercase">Đơn Hàng</p>
                     <p class="text-2xl font-bold text-gray-800" th:text="${orderCount}">0</p>
+                    <p class="text-xs text-yellow-600 font-semibold mt-0.5" th:if="${pendingOrderCount != null && pendingOrderCount > 0}"
+                       th:text="${pendingOrderCount} + ' đơn chờ duyệt'"></p>
                 </div>
             </div>
 

@@ -1,6 +1,8 @@
 package com.nhauyen.flower.security;
 
 import com.nhauyen.flower.entity.User;
+import com.nhauyen.flower.repository.OrderDetailRepository;
+import com.nhauyen.flower.repository.OrderRepository;
 import com.nhauyen.flower.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -33,12 +35,20 @@ class P0SecurityTests {
     private UserRepository userRepository;
 
     @Autowired
+    private OrderDetailRepository orderDetailRepository;
+
+    @Autowired
+    private OrderRepository orderRepository;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     private User victim;
 
     @BeforeEach
     void setUp() {
+        orderDetailRepository.deleteAll();
+        orderRepository.deleteAll();
         userRepository.findAll().stream()
                 .filter(u -> !"admin".equals(u.getUsername()))
                 .forEach(u -> userRepository.deleteById(u.getId()));

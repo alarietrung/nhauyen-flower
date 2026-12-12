@@ -50,7 +50,7 @@
                             
                             <!-- Cột Số lượng (Có form cập nhật) -->
                             <td class="py-4 px-2 text-center">
-                                <form action="/cart/update" method="get" class="inline-flex items-center justify-center">
+                                <form th:action="@{/cart/update}" method="post" class="inline-flex items-center justify-center">
                                     <input type="hidden" name="id" th:value="${item.id}">
                                     <input type="number" name="qty" th:value="${item.quantity}" min="1" 
                                            class="w-16 border border-gray-300 rounded px-2 py-1 text-center focus:border-pink-500 focus:outline-none" 
@@ -65,10 +65,12 @@
                             
                             <!-- Cột Xóa -->
                             <td class="py-4 px-2 text-right">
-                                <a th:href="@{/cart/remove/{id}(id=${item.id})}" 
-                                   class="text-gray-400 hover:text-red-500 transition text-lg" title="Xóa món này">
-                                    <i class="fas fa-trash-alt"></i>
-                                </a>
+                                <form th:action="@{/cart/remove/{id}(id=${item.id})}" method="post" class="inline">
+                                    <button type="submit"
+                                            class="text-gray-400 hover:text-red-500 transition text-lg" title="Xóa món này">
+                                        <i class="fas fa-trash-alt"></i>
+                                    </button>
+                                </form>
                             </td>
                         </tr>
                     </tbody>
@@ -81,9 +83,11 @@
                     Tổng cộng: <span class="text-pink-600 text-3xl" th:text="${#numbers.formatDecimal(total, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</span>
                 </div>
                 <div class="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
-                    <a href="/cart/clear" class="px-6 py-3 border-2 border-red-100 text-red-500 rounded-full hover:bg-red-50 font-bold text-center transition">
-                        <i class="fas fa-trash mr-2"></i> Xóa Hết
-                    </a>
+                    <form th:action="@{/cart/clear}" method="post" onsubmit="return confirm('Bạn có chắc muốn xóa hết giỏ hàng?');">
+                        <button type="submit" class="w-full sm:w-auto px-6 py-3 border-2 border-red-100 text-red-500 rounded-full hover:bg-red-50 font-bold text-center transition">
+                            <i class="fas fa-trash mr-2"></i> Xóa Hết
+                        </button>
+                    </form>
                     
                     <!-- NÚT THANH TOÁN (ĐÃ SỬA THÀNH THẺ A) -->
                     <a href="/checkout" class="px-8 py-3 bg-pink-500 text-white rounded-full hover:bg-pink-600 shadow-lg font-bold shadow-pink-200 transition transform hover:-translate-y-1 inline-block text-center">

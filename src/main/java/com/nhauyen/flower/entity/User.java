@@ -1,6 +1,7 @@
 package com.nhauyen.flower.entity;
 
 import jakarta.persistence.*;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "users")
@@ -17,11 +18,17 @@ public class User {
     private String password;
 
     private String fullName;
-    
-    // --- THÊM 2 CỘT MỚI ---
-    private String email; // Bắt buộc phải có email để khôi phục
-    private String resetPasswordToken; // Lưu mã reset tạm thời
-    // ----------------------
+
+    @Column(unique = true)
+    private String email;
+
+    private String resetPasswordToken;
+
+    private LocalDateTime resetTokenExpiresAt;
+
+    private int resetOtpAttempts = 0;
+
+    private String resetVerifiedToken;
 
     private String role;
 
@@ -35,7 +42,6 @@ public class User {
         this.email = email;
     }
 
-    // --- Getter & Setter ---
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public String getUsername() { return username; }
@@ -46,10 +52,14 @@ public class User {
     public void setFullName(String fullName) { this.fullName = fullName; }
     public String getRole() { return role; }
     public void setRole(String role) { this.role = role; }
-    
-    // Getter Setter mới
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
     public String getResetPasswordToken() { return resetPasswordToken; }
     public void setResetPasswordToken(String resetPasswordToken) { this.resetPasswordToken = resetPasswordToken; }
+    public LocalDateTime getResetTokenExpiresAt() { return resetTokenExpiresAt; }
+    public void setResetTokenExpiresAt(LocalDateTime resetTokenExpiresAt) { this.resetTokenExpiresAt = resetTokenExpiresAt; }
+    public int getResetOtpAttempts() { return resetOtpAttempts; }
+    public void setResetOtpAttempts(int resetOtpAttempts) { this.resetOtpAttempts = resetOtpAttempts; }
+    public String getResetVerifiedToken() { return resetVerifiedToken; }
+    public void setResetVerifiedToken(String resetVerifiedToken) { this.resetVerifiedToken = resetVerifiedToken; }
 }

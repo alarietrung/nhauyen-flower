@@ -6,7 +6,7 @@ import com.nhauyen.flower.entity.Product;
 import com.nhauyen.flower.repository.CategoryRepository;
 import com.nhauyen.flower.repository.OrderRepository;
 import com.nhauyen.flower.repository.ProductRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.nhauyen.flower.service.ImageStorageService;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -14,47 +14,41 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.util.List;
 
 @Controller
 @RequestMapping("/admin")
 public class AdminController {
 
-    @Autowired
-    private ProductRepository productRepository;
+    private final ProductRepository productRepository;
+    private final CategoryRepository categoryRepository;
+    private final OrderRepository orderRepository;
+    private final ImageStorageService imageStorageService;
 
-    @Autowired
-    private CategoryRepository categoryRepository;
+    public AdminController(ProductRepository productRepository,
+                           CategoryRepository categoryRepository,
+                           OrderRepository orderRepository,
+                           ImageStorageService imageStorageService) {
+        this.productRepository = productRepository;
+        this.categoryRepository = categoryRepository;
+        this.orderRepository = orderRepository;
+        this.imageStorageService = imageStorageService;
+    }
 
-    @Autowired
-    private OrderRepository orderRepository;
-
-    // Đường dẫn lưu ảnh
-    public static String UPLOAD_DIRECTORY = System.getProperty("user.dir") + "/src/main/resources/static/images";
-
-    // ==================== DASHBOARD (THỐNG KÊ) - CODE MỚI ====================
     @GetMapping("/dashboard")
     public String dashboard(Model model) {
-        // 1. Đếm tổng số lượng
         long productCount = productRepository.count();
         long categoryCount = categoryRepository.count();
         long orderCount = orderRepository.count();
 
-        // 2. Tính tổng doanh thu
         List<Order> allOrders = orderRepository.findAll();
         double totalRevenue = 0;
         for (Order order : allOrders) {
-            // Chỉ tính tiền những đơn KHÔNG bị hủy (Tùy logic của anh, ở đây em tính hết cho đơn giản)
             if (!"ĐÃ HỦY".equals(order.getStatus())) {
                 totalRevenue += order.getTotalAmount();
             }
         }
 
-        // 3. Gửi số liệu sang giao diện
         model.addAttribute("productCount", productCount);
         model.addAttribute("categoryCount", categoryCount);
         model.addAttribute("orderCount", orderCount);
@@ -62,8 +56,6 @@ public class AdminController {
 
         return "admin/dashboard";
     }
-
-    // ==================== CÁC PHẦN CŨ GIỮ NGUYÊN BÊN DƯỚI ====================
 
     // --- Quản lý Sản phẩm ---
     @GetMapping("/products")
@@ -81,21 +73,26 @@ public class AdminController {
 
     @PostMapping("/products/save")
     public String saveProduct(@ModelAttribute("product") Product product,
-                              @RequestParam("imageFile") MultipartFile imageFile) {
+                              @RequestParam("imageFile") MultipartFile imageFile,
+                              Model model) {
         try {
-            if (!imageFile.isEmpty()) {
-                Path fileNameAndPath = Paths.get(UPLOAD_DIRECTORY, imageFile.getOriginalFilename());
-                if (!Files.exists(fileNameAndPath.getParent())) {
-                    Files.createDirectories(fileNameAndPath.getParent());
-                }
-                Files.write(fileNameAndPath, imageFile.getBytes());
-                product.setImage(imageFile.getOriginalFilename());
+            if (imageFile != null && !imageFile.isEmpty()) {
+                String storedFilename = imageStorageService.storeImage(imageFile);
+                product.setImage(storedFilename);
             }
             productRepository.save(product);
+            return "redirect:/admin/products";
+        } catch (IllegalArgumentException | SecurityException e) {
+            model.addAttribute("error", e.getMessage());
+            model.addAttribute("product", product);
+            model.addAttribute("categories", categoryRepository.findAll());
+            return "admin/product-form";
         } catch (IOException e) {
-            e.printStackTrace();
+            model.addAttribute("error", "Không thể lưu tệp hình ảnh. Vui lòng thử lại.");
+            model.addAttribute("product", product);
+            model.addAttribute("categories", categoryRepository.findAll());
+            return "admin/product-form";
         }
-        return "redirect:/admin/products";
     }
 
     @GetMapping("/products/edit/{id}")
@@ -106,7 +103,7 @@ public class AdminController {
         return "admin/product-form";
     }
 
-    @GetMapping("/products/delete/{id}")
+    @PostMapping("/products/delete/{id}")
     public String deleteProduct(@PathVariable("id") Long id) {
         productRepository.deleteById(id);
         return "redirect:/admin/products";
@@ -138,7 +135,7 @@ public class AdminController {
         return "admin/category-form";
     }
 
-    @GetMapping("/categories/delete/{id}")
+    @PostMapping("/categories/delete/{id}")
     public String deleteCategory(@PathVariable("id") Long id) {
         try {
             categoryRepository.deleteById(id);

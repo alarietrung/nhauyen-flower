@@ -122,7 +122,9 @@
                                 </a>
                                 <p class="price" th:text="${#numbers.formatDecimal(product.price, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</p>
                             </div>
-                            <a th:href="@{/cart/add/{id}(id=${product.id})}" class="btn-primary btn-add-cart text-sm">Thêm vào giỏ</a>
+                            <form th:action="@{/cart/add/{id}(id=${product.id})}" method="post">
+                                <button type="submit" class="btn-primary btn-add-cart text-sm">Thêm vào giỏ</button>
+                            </form>
                         </div>
                     </div>
                 </div>

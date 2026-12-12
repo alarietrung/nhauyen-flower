@@ -35,6 +35,8 @@
             </a>
         </div>
 
+        <div th:if="${error}" class="relative z-10 mb-6 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm font-medium" th:text="${error}"></div>
+
         <!-- Form (ĐÃ SỬA: Dùng th:action để thêm mã bảo mật CSRF) -->
         <form th:action="@{/admin/products/save}" method="post" enctype="multipart/form-data" th:object="${product}" class="relative z-10 space-y-6">
             

@@ -7,10 +7,12 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
     User findByUsername(String username);
-    
-    // Tìm theo email để gửi mã reset
-    User findByEmail(String email); 
-    
-    // Tìm theo mã token để xác thực lúc đổi pass
+
+    User findByEmail(String email);
+
+    User findByEmailIgnoreCase(String email);
+
+    boolean existsByEmailIgnoreCase(String email);
+
     User findByResetPasswordToken(String token);
 }

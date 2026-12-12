@@ -98,11 +98,13 @@
                                    class="w-9 h-9 rounded-full bg-white border border-gray-200 text-gray-500 hover:border-blue-400 hover:text-blue-500 hover:bg-blue-50 flex items-center justify-center transition shadow-sm" title="Sửa">
                                     <i class="fas fa-pen text-sm"></i>
                                 </a>
-                                <a th:href="@{/admin/categories/delete/{id}(id=${cat.id})}" 
-                                   onclick="return confirm('Cảnh báo: Nếu xóa danh mục này, các sản phẩm thuộc về nó có thể bị ảnh hưởng. Bạn chắc chắn chứ?');"
-                                   class="w-9 h-9 rounded-full bg-white border border-gray-200 text-gray-500 hover:border-red-400 hover:text-red-500 hover:bg-red-50 flex items-center justify-center transition shadow-sm" title="Xóa">
-                                    <i class="fas fa-trash-alt text-sm"></i>
-                                </a>
+                                <form th:action="@{/admin/categories/delete/{id}(id=${cat.id})}" method="post"
+                                      onsubmit="return confirm('Bạn có chắc chắn muốn xóa danh mục này không?');">
+                                    <button type="submit"
+                                            class="w-9 h-9 rounded-full bg-white border border-gray-200 text-gray-500 hover:border-red-400 hover:text-red-500 hover:bg-red-50 flex items-center justify-center transition shadow-sm" title="Xóa">
+                                        <i class="fas fa-trash-alt text-sm"></i>
+                                    </button>
+                                </form>
                             </div>
                         </td>
                     </tr>

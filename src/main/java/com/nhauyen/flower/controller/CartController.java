@@ -1,52 +1,50 @@
 package com.nhauyen.flower.controller;
 
 import com.nhauyen.flower.service.CartService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
-@RequestMapping("/cart") // Tất cả link bắt đầu bằng /cart sẽ vào đây
+@RequestMapping("/cart")
 public class CartController {
 
-    @Autowired
-    private CartService cartService;
+    private final CartService cartService;
 
-    // Xem giỏ hàng
+    public CartController(CartService cartService) {
+        this.cartService = cartService;
+    }
+
     @GetMapping
     public String viewCart(Model model) {
         model.addAttribute("items", cartService.getAllItems());
         model.addAttribute("total", cartService.getAmount());
-        return "cart"; // Trả về file cart.html
+        return "cart";
     }
 
-    // Thêm vào giỏ
-    @GetMapping("/add/{id}")
+    @PostMapping("/add/{id}")
     public String addToCart(@PathVariable("id") Long id) {
         cartService.add(id);
-        return "redirect:/cart"; // Thêm xong chuyển hướng ngay tới trang giỏ hàng
+        return "redirect:/cart";
     }
 
-    // Xóa khỏi giỏ
-    @GetMapping("/remove/{id}")
+    @PostMapping("/remove/{id}")
     public String removeFromCart(@PathVariable("id") Long id) {
         cartService.remove(id);
         return "redirect:/cart";
     }
 
-    // Cập nhật số lượng (Khi người dùng chỉnh số lượng trong ô input)
-    @GetMapping("/update")
+    @PostMapping("/update")
     public String updateCart(@RequestParam("id") Long id, @RequestParam("qty") int qty) {
         cartService.update(id, qty);
         return "redirect:/cart";
     }
-    
-    // Xóa hết
-    @GetMapping("/clear")
+
+    @PostMapping("/clear")
     public String clearCart() {
         cartService.clear();
         return "redirect:/cart";

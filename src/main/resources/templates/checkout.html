@@ -1,23 +1,16 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>Thanh Toán - Nhã Uyên Flower</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
-    <style>body { font-family: 'Quicksand', sans-serif; background: #FFFAFA; }</style>
-</head>
-<body class="bg-gray-50 py-10">
+<head th:replace="~{fragments/common :: headAssets('Thanh Toán - Nhã Uyên Flower')}"></head>
+<body class="bg-gray-50 flex flex-col min-h-screen">
 
-    <div class="container mx-auto px-4 max-w-6xl">
+    <header th:replace="~{fragments/common :: storeHeader(false, false)}"></header>
+
+    <main class="container mx-auto px-4 max-w-6xl py-10 flex-grow">
         <h1 class="text-3xl font-bold text-gray-800 mb-8 text-center">Xác Nhận Đơn Hàng</h1>
 
         <div th:if="${error}" class="mb-6 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm font-medium text-center" th:text="${error}"></div>
 
         <form th:action="@{/checkout}" method="post" th:object="${checkoutForm}" class="grid grid-cols-1 md:grid-cols-2 gap-8">
-
-            <!-- CỘT 1: THÔNG TIN GIAO HÀNG -->
             <div class="bg-white p-6 rounded-xl shadow-lg h-fit">
                 <h2 class="text-xl font-bold text-pink-600 mb-6 border-b pb-2">
                     <i class="fas fa-map-marker-alt mr-2"></i>Thông tin giao hàng
@@ -56,7 +49,6 @@
                 </div>
             </div>
 
-            <!-- CỘT 2: TÓM TẮT ĐƠN HÀNG -->
             <div class="bg-white p-6 rounded-xl shadow-lg h-fit">
                 <h2 class="text-xl font-bold text-gray-800 mb-6 border-b pb-2">
                     <i class="fas fa-shopping-bag mr-2"></i>Đơn hàng của bạn
@@ -69,8 +61,7 @@
                             <span class="text-gray-700" th:text="${item.name}">Tên hoa</span>
                         </div>
                         <span class="font-bold text-gray-600"
-                              th:text="${#numbers.formatDecimal(item.price * item.quantity, 0, 'COMMA', 0, 'POINT')} + ' đ'">
-                        </span>
+                              th:text="${#numbers.formatDecimal(item.price * item.quantity, 0, 'COMMA', 0, 'POINT')} + ' đ'"></span>
                     </div>
                 </div>
 
@@ -88,7 +79,8 @@
                 </a>
             </div>
         </form>
-    </div>
+    </main>
 
+    <div th:replace="~{fragments/common :: storeFooter}"></div>
 </body>
 </html>

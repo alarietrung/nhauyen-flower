@@ -1,32 +1,18 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title th:text="'Chi tiết đơn #' + ${order.id}">Chi Tiết Đơn Hàng</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-    <style>
-        body { font-family: 'Quicksand', sans-serif; background-color: #FFFAFA; }
-        .font-heading { font-family: 'Playfair Display', serif; }
-    </style>
-</head>
-<body class="flex items-center justify-center min-h-screen py-10 px-4">
+<head th:replace="~{fragments/admin :: adminHead('Chi tiết đơn #' + ${order.id})}"></head>
+<body class="flex items-center justify-center min-h-screen py-10 px-4 bg-[#FFFAFA]">
 
     <div class="bg-white p-6 md:p-10 rounded-3xl shadow-xl w-full max-w-5xl border border-gray-100 relative overflow-hidden">
-        
-        <!-- Decor background (Giống form sản phẩm) -->
         <div class="absolute top-0 right-0 w-64 h-64 bg-pink-100 rounded-full mix-blend-multiply filter blur-3xl opacity-30 translate-x-20 -translate-y-20"></div>
         <div class="absolute bottom-0 left-0 w-64 h-64 bg-blue-100 rounded-full mix-blend-multiply filter blur-3xl opacity-30 -translate-x-20 translate-y-20"></div>
 
-        <!-- Header -->
         <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 border-b border-gray-100 pb-6 relative z-10">
             <div>
                 <div class="flex items-center gap-3 mb-1">
                     <h1 class="text-3xl font-heading font-bold text-gray-800">Đơn hàng <span class="text-pink-600" th:text="'#' + ${order.id}">#1</span></h1>
                     <span th:class="${order.status.badgeClass} + ' px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide'"
-                          th:text="${order.status.label}">
-                    </span>
+                          th:text="${order.status.label}"></span>
                 </div>
                 <p class="text-gray-500 text-sm">
                     <i class="far fa-clock mr-1"></i> Ngày đặt: <span th:text="${#temporals.format(order.createdAt, 'dd/MM/yyyy HH:mm')}"></span>
@@ -37,14 +23,12 @@
             </a>
         </div>
 
-        <div th:if="${success}" class="relative z-10 mb-6 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-xl text-sm font-medium" th:text="${success}"></div>
-        <div th:if="${error}" class="relative z-10 mb-6 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm font-medium" th:text="${error}"></div>
+        <div class="relative z-10">
+            <div th:replace="~{fragments/common :: flashAlerts}"></div>
+        </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 relative z-10">
-            
-            <!-- CỘT TRÁI: Thông tin khách & Xử lý -->
             <div class="lg:col-span-1 space-y-6">
-                <!-- Card Khách hàng -->
                 <div class="bg-gray-50 p-6 rounded-2xl border border-gray-100">
                     <h3 class="font-heading font-bold text-gray-800 text-lg mb-4 flex items-center gap-2">
                         <i class="fas fa-user-circle text-pink-500"></i> Khách Hàng
@@ -58,6 +42,10 @@
                             <p class="text-gray-400 text-xs uppercase font-bold">Số điện thoại</p>
                             <p class="font-bold text-gray-700 text-base" th:text="${order.customerPhone}">0912345678</p>
                         </div>
+                        <div th:if="${order.customerEmail != null && !order.customerEmail.isEmpty()}">
+                            <p class="text-gray-400 text-xs uppercase font-bold">Email</p>
+                            <p class="text-gray-700" th:text="${order.customerEmail}"></p>
+                        </div>
                         <div>
                             <p class="text-gray-400 text-xs uppercase font-bold">Địa chỉ</p>
                             <p class="text-gray-700 leading-relaxed" th:text="${order.customerAddress}">...</p>
@@ -69,7 +57,6 @@
                     </div>
                 </div>
 
-                <!-- Card Xử lý trạng thái -->
                 <div class="bg-white p-6 rounded-2xl border-2 border-pink-50 shadow-sm">
                     <h3 class="font-heading font-bold text-gray-800 text-lg mb-4">Cập Nhật Trạng Thái</h3>
                     <form th:action="@{/admin/orders/update-status/{id}(id=${order.id})}" method="post" class="space-y-4">
@@ -89,13 +76,12 @@
                 </div>
             </div>
 
-            <!-- CỘT PHẢI: Danh sách sản phẩm -->
             <div class="lg:col-span-2">
                 <div class="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm">
                     <div class="bg-gray-50 px-6 py-4 border-b border-gray-100">
                         <h3 class="font-heading font-bold text-gray-800 text-lg">Sản Phẩm Đã Đặt</h3>
                     </div>
-                    
+
                     <table class="w-full text-left border-collapse">
                         <thead class="bg-white text-gray-500 text-xs uppercase font-bold border-b border-gray-50">
                             <tr>
@@ -110,29 +96,26 @@
                                 <td class="p-4 pl-6">
                                     <div class="flex items-center gap-4">
                                         <div class="h-12 w-12 rounded-lg overflow-hidden border border-gray-100 bg-white flex-shrink-0">
-                                            <img th:src="${detail.product != null ? '/images/' + detail.product.image : 'https://placehold.co/100'}" 
+                                            <img th:src="${detail.product != null ? '/images/' + detail.product.image : 'https://placehold.co/100'}"
+                                                 loading="lazy" decoding="async"
                                                  class="w-full h-full object-cover">
                                         </div>
-                                        <span class="font-bold text-gray-700 text-sm md:text-base" 
-                                              th:text="${detail.product != null ? detail.product.name : 'Sản phẩm đã xóa'}">
-                                        </span>
+                                        <span class="font-bold text-gray-700 text-sm md:text-base"
+                                              th:text="${detail.product != null ? detail.product.name : 'Sản phẩm đã xóa'}"></span>
                                     </div>
                                 </td>
                                 <td class="p-4 text-center font-bold text-gray-600" th:text="${detail.quantity}">1</td>
-                                <td class="p-4 text-right text-gray-500 text-sm" 
-                                    th:text="${#numbers.formatDecimal(detail.price, 0, 'COMMA', 0, 'POINT')} + ' đ'">
-                                </td>
-                                <td class="p-4 pr-6 text-right font-bold text-gray-800" 
-                                    th:text="${#numbers.formatDecimal(detail.price * detail.quantity, 0, 'COMMA', 0, 'POINT')} + ' đ'">
-                                </td>
+                                <td class="p-4 text-right text-gray-500 text-sm"
+                                    th:text="${#numbers.formatDecimal(detail.price, 0, 'COMMA', 0, 'POINT')} + ' đ'"></td>
+                                <td class="p-4 pr-6 text-right font-bold text-gray-800"
+                                    th:text="${#numbers.formatDecimal(detail.price * detail.quantity, 0, 'COMMA', 0, 'POINT')} + ' đ'"></td>
                             </tr>
                         </tbody>
                         <tfoot class="bg-gray-50">
                             <tr>
                                 <td colspan="3" class="p-5 text-right font-bold text-gray-500 uppercase text-xs tracking-wider">Tổng Thanh Toán:</td>
-                                <td class="p-5 pr-6 text-right font-heading font-bold text-2xl text-pink-600" 
-                                    th:text="${#numbers.formatDecimal(order.totalAmount, 0, 'COMMA', 0, 'POINT')} + ' đ'">
-                                </td>
+                                <td class="p-5 pr-6 text-right font-heading font-bold text-2xl text-pink-600"
+                                    th:text="${#numbers.formatDecimal(order.totalAmount, 0, 'COMMA', 0, 'POINT')} + ' đ'"></td>
                             </tr>
                         </tfoot>
                     </table>

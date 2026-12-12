@@ -1,106 +1,93 @@
-🌸 Nhã Uyên Flower - Website Bán Hoa Tươi Spring Boot
-    Nhã Uyên Flower là một website thương mại điện tử chuyên kinh doanh hoa tươi, được xây dựng hoàn chỉnh theo mô hình Full-stack sử dụng Java Spring Boot (Backend) và Thymeleaf (Frontend).
+# 🌸 Nhã Uyên Flower - Website Bán Hoa Tươi Spring Boot
 
-    Dự án tập trung vào trải nghiệm người dùng mượt mà, giao diện hiện đại (UI/UX) và hệ thống quản trị (Admin Panel) mạnh mẽ.
+Nhã Uyên Flower là website thương mại điện tử kinh doanh hoa tươi, xây dựng theo mô hình Full-stack với **Java (JDK 17+)**, **Spring Boot 4.0.2**, **Spring Security**, **Spring Data JPA**, **Flyway**, và **Thymeleaf**.
 
-🚀 Công Nghệ Sử Dụng (Tech Stack)
+---
 
-Backend
-    Ngôn ngữ: Java (JDK 17/21)
-    Framework: Spring Boot 3.x
-    Database: MySQL (sử dụng qua XAMPP)
-    ORM: Spring Data JPA (Hibernate)
-    Security: Spring Security 6 (Phân quyền, Mã hóa BCrypt, Chống CSRF)
-    Mail: Java Mail Sender (Gửi email SMTP)
+## 🚀 Công Nghệ Sử Dụng (Tech Stack)
 
-Frontend
-    Template Engine: ThymeleafCSS 
-    Framework: Tailwind CSS (CDN)
-    Icons: FontAwesome
-    Fonts: Google Fonts (Quicksand, Playfair Display)
-    JavaScript: Vanilla JS (Xử lý hiệu ứng, Ajax, Giỏ hàng)
+### Backend
+- **Ngôn ngữ**: Java 17+ (khuyến nghị JDK 17/21/25; chạy qua Maven Wrapper `./mvnw` / `./mvnw.cmd`)
+- **Framework**: Spring Boot 4.0.2 (Web MVC, Data JPA, Validation, Mail, Async)
+- **Database & Migration**: MySQL / MariaDB (runtime) + H2 in-memory (test) + **Flyway** (`V1__init_schema.sql`)
+- **Bảo mật**: Spring Security (BCrypt, CSRF cho toàn bộ form & fetch POST, kiểm soát quyền `ROLE_ADMIN`, OTP quên mật khẩu `SecureRandom` + hash + hết hạn 5 phút + giới hạn 5 lần thử + one-time reset token)
+- **Upload ảnh**: Kiểm tra định dạng, magic bytes/ImageIO, giới hạn 5MB, đổi tên bằng UUID và lưu ra thư mục cấu hình ngoài JAR (`app.upload.dir`)
 
-✨ Tính Năng Nổi Bật
+### Frontend
+- **Template Engine**: Thymeleaf + Fragments (`fragments/common.html`, `fragments/admin.html`)
+- **Styling**: Tailwind CSS v4 (biên dịch tĩnh ra `static/css/tailwind.css`) + `static/css/style.css`
+- **Icons & Fonts**: Font Awesome 6.5.2, Google Fonts (`Quicksand`, `Playfair Display`)
+- **JavaScript**: Vanilla JS (`static/js/script.js` — thêm giỏ hàng AJAX kèm CSRF + toast + badge số lượng, mobile drawer admin, hiệu ứng hoa rơi)
+- **Tối ưu ảnh**: Ảnh tĩnh định dạng WebP + fallback resolver tự động tại `/images/**` + `loading="lazy"`
 
-1. Phân hệ Khách Hàng (Client)
-    Trang chủ: Giao diện đẹp, Banner động, Hiệu ứng hoa rơi, Sản phẩm nổi bật.
-    Tìm kiếm & Lọc: Tìm kiếm theo tên hoa, lọc sản phẩm theo Danh mục.
-    Phân trang: Hiển thị sản phẩm theo trang (Pagination) để tối ưu hiệu năng.
-    Giỏ hàng: Thêm/Sửa/Xóa sản phẩm, tự động tính tổng tiền.
-    Thanh toán: Đặt hàng không cần đăng nhập hoặc có đăng nhập.
-    Tài khoản:
-        Đăng ký / Đăng nhập / Đăng xuất.
-        Quên mật khẩu: Gửi mã OTP xác thực qua Email.
-        Hồ sơ cá nhân: Cập nhật thông tin, xem Lịch sử đơn hàng.
-    Email: Tự động gửi email xác nhận khi đặt hàng thành công.
-    
-2. Phân hệ Quản Trị (Admin Panel)
-    Dashboard: Thống kê tổng quan Doanh thu, Số lượng đơn hàng, Sản phẩm.
-    Quản lý Sản phẩm: Thêm mới, Chỉnh sửa, Xóa, Upload hình ảnh.
-    Quản lý Danh mục: CRUD (Thêm, Xem, Sửa, Xóa) danh mục hoa.
-    Quản lý Đơn hàng: Xem chi tiết đơn hàng, Cập nhật trạng thái (Chờ duyệt -> Đang giao -> Hoàn thành).
-    Bảo mật: Trang Admin yêu cầu quyền ROLE_ADMIN mới được truy cập.
+---
 
-🗄️ Thiết Kế Cơ Sở Dữ Liệu (Database Schema)
-Hệ thống bao gồm 5 bảng chính:
-users: Lưu thông tin tài khoản (username, password, email, role...).
-categories: Lưu danh mục hoa.
-products: Lưu thông tin hoa, liên kết với Category.
-orders: Lưu thông tin đơn hàng tổng quát.
-order_details: Lưu chi tiết từng món hàng trong đơn.
+## ✨ Tính Năng Chính
 
-🛠️ Hướng Dẫn Cài Đặt & Chạy Dự Án
+### 1. Phân hệ Khách Hàng
+- Trang chủ, tìm kiếm theo tên, lọc theo danh mục (phân trang giữ nguyên bộ lọc).
+- Xem chi tiết sản phẩm, gọi tư vấn trực tiếp (`tel:`).
+- Giỏ hàng session: thêm nhanh bằng AJAX (hiển thị badge + toast) hoặc submit form thường; cập nhật/xóa qua `POST` có CSRF.
+- Đặt hàng (`@Transactional`): kiểm tra giỏ hàng, validate dữ liệu, tính tổng tiền theo giá hiện hành từ DB (`BigDecimal`), gửi email hóa đơn chi tiết bất đồng bộ (`@Async`).
+- Tài khoản: Đăng ký (kiểm tra trùng username & email), Đăng nhập/Đăng xuất, Quên mật khẩu qua OTP email, Hồ sơ cá nhân & Lịch sử đơn hàng.
 
-Bước 1: Chuẩn bị môi trường
-Cài đặt Java JDK 17 trở lên.Cài đặt Maven.
-Cài đặt XAMPP (để chạy MySQL).
-IDE: Visual Studio Code (hoặc IntelliJ IDEA).
+### 2. Phân hệ Quản Trị (`/admin/**`, yêu cầu `ROLE_ADMIN`)
+- **Dashboard**: Thống kê tổng doanh thu (tính trực tiếp bằng query DB, loại trừ đơn `ĐÃ HỦY`), tổng sản phẩm đang bán, danh mục, đơn hàng & số đơn chờ duyệt.
+- **Sản phẩm**: Danh sách có tìm kiếm & phân trang, thêm/sửa/upload ảnh an toàn, soft delete (`active = false`) cho sản phẩm đã có trong đơn hàng.
+- **Danh mục**: CRUD danh mục, chặn xóa khi vẫn còn sản phẩm.
+- **Đơn hàng**: Danh sách có tìm kiếm theo tên/SĐT, lọc theo trạng thái (`OrderStatus`), phân trang và cập nhật trạng thái xử lý.
 
-Bước 2: Cấu hình Database
-Mở XAMPP, Start Apache và MySQL.
-Truy cập http://localhost/phpmyadmin.
-Tạo database mới tên là: nhauyen_flower_db.
+---
 
-Bước 3: Cấu hình Dự án
+## 🛠️ Hướng Dẫn Cài Đặt & Chạy Dự Án
 
-Mở file src/main/resources/application.properties và cập nhật:
+### Bước 1: Chuẩn bị Database
+1. Khởi động MySQL / MariaDB (ví dụ XAMPP).
+2. Tạo database mới tên `nhauyen_flower_db` (khi khởi chạy ứng dụng, Flyway sẽ tự tạo bảng từ `src/main/resources/db/migration/V1__init_schema.sql`).
 
-# Database
-spring.datasource.url=jdbc:mysql://localhost:3306/nhauyen_flower_db
-spring.datasource.username=root
-spring.datasource.password=
+### Bước 2: Cấu hình cục bộ (Không commit thông tin nhạy cảm)
+Sao chép file mẫu `application-local.properties.example` thành `application-local.properties` (đã có trong `.gitignore`) và điền thông tin của bạn:
+- `spring.datasource.*`: kết nối MySQL/MariaDB.
+- `spring.mail.*` & `app.mail.admin-recipient`: Gmail SMTP App Password và email nhận thông báo đơn hàng.
+- `app.admin.username` / `app.admin.password`: tài khoản Admin khởi tạo lần đầu (`DataSeeder`).
+- `app.upload.dir`: thư mục lưu ảnh upload ngoài project (mặc định `uploads/images`).
 
-# Email (Thay bằng App Password của bạn)
-spring.mail.username=email_cua_ban@gmail.com
-spring.mail.password=mat_khau_ung_dung
+*(Hoặc truyền trực tiếp qua biến môi trường: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `ADMIN_ORDER_EMAIL`, `APP_ADMIN_PASSWORD`, `APP_UPLOAD_DIR`, `SHOP_PHONE`).*
 
-Bước 4: Chạy Ứng dụngMở Terminal tại thư mục gốc dự án.
+### Bước 3: Chạy Test & Khởi động Ứng dụng
+- Chạy toàn bộ test (dùng H2 in-memory cô lập, không ảnh hưởng DB thật):
+  ```bash
+  ./mvnw.cmd test
+  ```
+- Chạy ứng dụng local (`http://localhost:8081`):
+  ```bash
+  ./mvnw.cmd spring-boot:run
+  ```
+- Đóng gói file JAR production:
+  ```bash
+  ./mvnw.cmd package
+  ```
+- Build lại Tailwind CSS khi chỉnh sửa class trong template (tùy chọn):
+  ```bash
+  npm install
+  npm run build:css
+  ```
 
-Chạy lệnh: mvn spring-boot:run (Hoặc bấm nút Run trong IDE).
-Hệ thống sẽ tự động tạo bảng và khởi tạo tài khoản Admin mặc định.
+---
 
-Bước 5: Truy cập
-
-Trang chủ: http://localhost:8081
-Trang Admin: http://localhost:8081/admin/dashboard
-Tài khoản Admin mặc định:
-    User: admin
-    Pass: 123📂 
-
-Cấu Trúc Thư Mụcsrc/main/java/com/nhauyen/flower
-├── config          # Cấu hình Security, Data Seeder
-├── controller      # Xử lý luồng đi (Web Controller)
-├── entity          # Các Class đại diện cho bảng Database (Model)
-├── repository      # Giao tiếp với Database (JPA)
-├── service         # Xử lý logic nghiệp vụ, Email
-└── FlowerApplication.java  # File chạy chính
+## 📂 Cấu Trúc Thư Mục Chính
+```text
+src/main/java/com/nhauyen/flower
+├── config          # SecurityConfig, WebConfig, DataSeeder
+├── controller      # Web Controllers & GlobalModelAdvice
+├── dto             # Form & View DTOs (Bean Validation)
+├── entity          # JPA Entities & OrderStatus enum
+├── model           # CartItem
+├── repository      # Spring Data JPA Repositories (@EntityGraph, @Query)
+└── service         # Business Logic (Product, Category, Order, User, Cart, Email, ImageStorage)
 
 src/main/resources
-├── static          # Chứa file tĩnh (CSS, JS, Images)
-├── templates       # Chứa giao diện HTML (Thymeleaf)
-│   ├── admin       # Giao diện quản trị
-│   ├── error       # Các trang lỗi (404, 403, 500)
-│   └── ...         # Các trang người dùng (index, cart, login...)
-└── application.properties
-👨‍💻 Tác Giả
-Dự án được thực hiện bởi Trung Lọ 30 Ngày Liên Tục 1.0.0 - 2026
+├── db/migration    # Flyway SQL migrations (V1__init_schema.sql)
+├── static          # CSS (tailwind.css, style.css), JS, Images (WebP + logo.png)
+└── templates       # Thymeleaf fragments, storefront, auth, admin, error pages
+```

@@ -1,13 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>Đăng Nhập - Nhã Uyên Flower</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-    <style>body { font-family: 'Quicksand', sans-serif; }</style>
-</head>
+<head th:replace="~{fragments/common :: headAssets('Đăng Nhập - Nhã Uyên Flower')}"></head>
 <body class="bg-pink-50 min-h-screen flex items-center justify-center">
 
     <div class="bg-white p-10 rounded-3xl shadow-2xl w-full max-w-md border border-pink-100 text-center relative overflow-hidden">
@@ -22,11 +15,10 @@
         </div>
 
         <form th:action="@{/login}" method="post" class="space-y-5">
-            
             <div th:if="${param.error}" class="bg-red-100 border border-red-200 text-red-600 px-4 py-3 rounded-lg text-sm">
                 <i class="fas fa-exclamation-circle mr-1"></i> Sai tên đăng nhập hoặc mật khẩu!
             </div>
-            
+
             <div th:if="${param.logout}" class="bg-green-100 border border-green-200 text-green-600 px-4 py-3 rounded-lg text-sm">
                 <i class="fas fa-check-circle mr-1"></i> Đăng xuất thành công!
             </div>
@@ -34,7 +26,7 @@
             <div th:if="${param.registered}" class="bg-blue-100 border border-blue-200 text-blue-600 px-4 py-3 rounded-lg text-sm">
                 <i class="fas fa-check-circle mr-1"></i> Đăng ký thành công! Vui lòng đăng nhập.
             </div>
-            
+
             <div th:if="${param.reset_success}" class="bg-green-100 border border-green-200 text-green-600 px-4 py-3 rounded-lg text-sm">
                 <i class="fas fa-check-circle mr-1"></i> Đổi mật khẩu thành công! Vui lòng đăng nhập.
             </div>
@@ -51,7 +43,6 @@
                        class="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-pink-500 focus:bg-white transition">
             </div>
 
-            <!-- Link Quên Mật Khẩu -->
             <div class="text-right mb-4">
                 <a href="/forgot_password" class="text-xs text-pink-600 hover:underline">Quên mật khẩu?</a>
             </div>

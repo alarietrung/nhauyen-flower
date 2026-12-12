@@ -99,8 +99,9 @@
         <section id="featured" class="py-16">
             <div class="container mx-auto px-4">
                 <h2 class="section-title">
-                    <span th:if="${keyword != null}" th:text="'Kết quả tìm kiếm: ' + ${keyword}"></span>
-                    <span th:unless="${keyword != null}">Sản Phẩm Nổi Bật</span>
+                    <span th:if="${keyword != null && !keyword.isEmpty()}" th:text="'Kết quả tìm kiếm: ' + ${keyword}"></span>
+                    <span th:if="${(keyword == null || keyword.isEmpty()) && categoryName != null}" th:text="${categoryName}"></span>
+                    <span th:if="${(keyword == null || keyword.isEmpty()) && categoryName == null}">Sản Phẩm Nổi Bật</span>
                 </h2>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8">
@@ -131,11 +132,17 @@
 
                 <!-- Pagination -->
                 <div th:if="${totalPages > 1}" class="flex justify-center mt-12 gap-2">
-                    <a th:if="${currentPage > 0}" th:href="@{/(page=${currentPage - 1})}" class="pagination-link"><i class="fas fa-chevron-left"></i></a>
+                    <a th:if="${currentPage > 0}"
+                       th:href="${keyword != null && !keyword.isEmpty()} ? @{/search(keyword=${keyword}, page=${currentPage - 1})} : (${categoryId != null} ? @{/category/{id}(id=${categoryId}, page=${currentPage - 1})} : @{/(page=${currentPage - 1})})"
+                       class="pagination-link"><i class="fas fa-chevron-left"></i></a>
                     <span th:each="i : ${#numbers.sequence(0, totalPages - 1)}">
-                        <a th:href="@{/(page=${i})}" th:text="${i + 1}" th:class="${currentPage == i ? 'pagination-link active' : 'pagination-link'}">1</a>
+                        <a th:href="${keyword != null && !keyword.isEmpty()} ? @{/search(keyword=${keyword}, page=${i})} : (${categoryId != null} ? @{/category/{id}(id=${categoryId}, page=${i})} : @{/(page=${i})})"
+                           th:text="${i + 1}"
+                           th:class="${currentPage == i ? 'pagination-link active' : 'pagination-link'}">1</a>
                     </span>
-                    <a th:if="${currentPage < totalPages - 1}" th:href="@{/(page=${currentPage + 1})}" class="pagination-link"><i class="fas fa-chevron-right"></i></a>
+                    <a th:if="${currentPage < totalPages - 1}"
+                       th:href="${keyword != null && !keyword.isEmpty()} ? @{/search(keyword=${keyword}, page=${currentPage + 1})} : (${categoryId != null} ? @{/category/{id}(id=${categoryId}, page=${currentPage + 1})} : @{/(page=${currentPage + 1})})"
+                       class="pagination-link"><i class="fas fa-chevron-right"></i></a>
                 </div>
             </div>
         </section>

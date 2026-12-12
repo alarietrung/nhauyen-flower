@@ -3,48 +3,61 @@ package com.nhauyen.flower.service;
 import com.nhauyen.flower.entity.Product;
 import com.nhauyen.flower.model.CartItem;
 import com.nhauyen.flower.repository.ProductRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.context.annotation.SessionScope;
 
 import java.util.Collection;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 @Service
 @SessionScope
 public class CartService {
 
-    @Autowired
-    private ProductRepository productRepository;
+    private static final int MAX_ITEM_QUANTITY = 999;
 
-    private Map<Long, CartItem> items = new HashMap<>();
+    private final ProductRepository productRepository;
+    private final Map<Long, CartItem> items = new LinkedHashMap<>();
+
+    public CartService(ProductRepository productRepository) {
+        this.productRepository = productRepository;
+    }
 
     public void add(Long id) {
+        if (id == null) {
+            return;
+        }
         CartItem item = items.get(id);
         if (item != null) {
-            item.setQuantity(item.getQuantity() + 1);
+            item.setQuantity(Math.min(item.getQuantity() + 1, MAX_ITEM_QUANTITY));
             items.put(id, item);
         } else {
             Product product = productRepository.findById(id).orElse(null);
             if (product != null) {
-                // Sửa đoạn này: dùng product.getId()
-                item = new CartItem(product.getId(), product.getName(), product.getPrice(), 1, product.getImage());
+                double unitPrice = product.getPrice() != null ? Math.max(0.0, product.getPrice()) : 0.0;
+                item = new CartItem(product.getId(), product.getName(), unitPrice, 1, product.getImage());
                 items.put(id, item);
             }
         }
     }
 
     public void remove(Long id) {
-        items.remove(id);
+        if (id != null) {
+            items.remove(id);
+        }
     }
 
     public void update(Long id, int quantity) {
-        CartItem item = items.get(id);
-        if (item != null) {
-            item.setQuantity(quantity);
-            items.put(id, item);
+        if (id == null || !items.containsKey(id)) {
+            return;
         }
+        if (quantity <= 0) {
+            items.remove(id);
+            return;
+        }
+        CartItem item = items.get(id);
+        item.setQuantity(Math.min(quantity, MAX_ITEM_QUANTITY));
+        items.put(id, item);
     }
 
     public void clear() {
@@ -53,6 +66,12 @@ public class CartService {
 
     public Collection<CartItem> getAllItems() {
         return items.values();
+    }
+
+    public int getTotalQuantity() {
+        return items.values().stream()
+                .mapToInt(CartItem::getQuantity)
+                .sum();
     }
 
     public double getAmount() {

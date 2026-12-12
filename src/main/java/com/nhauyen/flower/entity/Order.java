@@ -1,7 +1,7 @@
 package com.nhauyen.flower.entity;
 
 import jakarta.persistence.*;
-import java.util.ArrayList; // Nhớ import
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
@@ -16,25 +16,24 @@ public class Order {
     private String accountUsername;
     private String customerName;
     private String customerPhone;
+    private String customerEmail;
     private String customerAddress;
     private String note;
     private double totalAmount;
     private String status;
-    
+
     @Temporal(TemporalType.TIMESTAMP)
     private Date createdAt;
 
-    // SỬA LỖI Ở ĐÂY: Luôn khởi tạo ArrayList để không bao giờ bị Null
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
-    private List<OrderDetail> orderDetails = new ArrayList<>(); 
+    private List<OrderDetail> orderDetails = new ArrayList<>();
 
     public Order() {
         this.createdAt = new Date();
         this.status = "CHỜ DUYỆT";
-        this.orderDetails = new ArrayList<>(); // Chắc ăn lần 2
+        this.orderDetails = new ArrayList<>();
     }
 
-    // --- Getter & Setter ---
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public String getAccountUsername() { return accountUsername; }
@@ -43,6 +42,8 @@ public class Order {
     public void setCustomerName(String customerName) { this.customerName = customerName; }
     public String getCustomerPhone() { return customerPhone; }
     public void setCustomerPhone(String customerPhone) { this.customerPhone = customerPhone; }
+    public String getCustomerEmail() { return customerEmail; }
+    public void setCustomerEmail(String customerEmail) { this.customerEmail = customerEmail; }
     public String getCustomerAddress() { return customerAddress; }
     public void setCustomerAddress(String customerAddress) { this.customerAddress = customerAddress; }
     public String getNote() { return note; }

@@ -10,7 +10,6 @@
 </head>
 <body class="bg-gray-50">
 
-    <!-- Header (Copy lại hoặc dùng Fragment sau này) -->
     <header class="bg-white shadow-sm sticky top-0 z-50">
         <div class="container mx-auto px-4 py-3 flex justify-between items-center">
             <a href="/" class="flex items-center gap-2">
@@ -32,7 +31,7 @@
         <h1 class="text-3xl font-bold text-gray-800 mb-8 text-center">Hồ Sơ Của Tôi</h1>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-            
+
             <!-- Cột Trái: Thông Tin Cá Nhân -->
             <div class="md:col-span-1">
                 <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 text-center">
@@ -40,55 +39,72 @@
                         <i class="fas fa-user-circle"></i>
                     </div>
                     <h2 class="text-xl font-bold text-gray-800" th:text="${user.fullName}">Tên Người Dùng</h2>
-                    <p class="text-gray-500 text-sm mb-6" th:text="'@' + ${user.username}">@username</p>
+                    <p class="text-gray-500 text-sm mb-1" th:text="'@' + ${user.username}">@username</p>
+                    <p class="text-gray-400 text-xs mb-6" th:if="${user.email != null}" th:text="${user.email}"></p>
 
                     <form th:action="@{/profile/update}" method="post" th:object="${user}" class="text-left space-y-4">
                         <div>
                             <label class="block text-xs font-bold text-gray-500 mb-1">Họ và Tên</label>
-                            <input type="text" th:field="*{fullName}" class="w-full border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:border-pink-500 transition">
+                            <input type="text" th:field="*{fullName}" required
+                                   class="w-full border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:border-pink-500 transition">
                         </div>
-                        <!-- Thêm các trường khác như SĐT, Email ở đây nếu có -->
-                        
+
                         <button class="w-full bg-pink-500 text-white font-bold py-2 rounded-lg hover:bg-pink-600 transition shadow-md">
                             Cập Nhật Thông Tin
                         </button>
                     </form>
-                    
+
                     <div th:if="${param.success}" class="mt-4 text-green-600 text-sm font-bold bg-green-50 p-2 rounded border border-green-100">
                         <i class="fas fa-check-circle mr-1"></i> Đã cập nhật thành công!
                     </div>
+                    <div th:if="${error}" class="mt-4 text-red-600 text-sm font-bold bg-red-50 p-2 rounded border border-red-100" th:text="${error}"></div>
                 </div>
             </div>
 
-            <!-- Cột Phải: Lịch Sử Đơn Hàng (Placeholder) -->
+            <!-- Cột Phải: Lịch Sử Đơn Hàng -->
             <div class="md:col-span-2">
                 <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 min-h-[400px]">
                     <h2 class="text-xl font-bold text-gray-800 mb-6 flex items-center gap-2">
                         <i class="fas fa-history text-pink-500"></i> Lịch Sử Đơn Hàng
                     </h2>
 
-                    <!-- Nếu chưa có logic lấy đơn hàng -->
-                    <div class="text-center py-10 text-gray-400">
+                    <div th:if="${#lists.isEmpty(orders)}" class="text-center py-10 text-gray-400">
                         <i class="fas fa-box-open text-6xl mb-4 opacity-50"></i>
-                        <p>Tính năng xem lịch sử đơn hàng đang được cập nhật.</p>
+                        <p>Bạn chưa có đơn hàng nào.</p>
                         <a href="/" class="mt-4 inline-block text-pink-600 font-bold hover:underline">Đặt hàng ngay</a>
                     </div>
 
-                    <!-- Code mẫu hiển thị đơn hàng (Sẽ mở ra khi backend sẵn sàng) -->
-                    <!-- 
-                    <div class="space-y-4">
+                    <div th:unless="${#lists.isEmpty(orders)}" class="space-y-4">
                         <div th:each="order : ${orders}" class="border border-gray-100 rounded-xl p-4 hover:shadow-md transition">
-                            <div class="flex justify-between items-center mb-2">
-                                <span class="font-bold text-gray-800" th:text="'Đơn hàng #' + ${order.id}">#1</span>
-                                <span class="text-sm text-gray-500" th:text="${#dates.format(order.createdAt, 'dd/MM/yyyy')}">01/01/2026</span>
+                            <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+                                <div>
+                                    <span class="font-bold text-gray-800" th:text="'Đơn hàng #' + ${order.id}">#1</span>
+                                    <span class="text-xs text-gray-400 ml-2" th:text="${#dates.format(order.createdAt, 'dd/MM/yyyy HH:mm')}">01/01/2026</span>
+                                </div>
+                                <span th:class="${order.status == 'CHỜ DUYỆT' ? 'bg-yellow-100 text-yellow-800' :
+                                                 (order.status == 'HOÀN THÀNH' ? 'bg-green-100 text-green-700' :
+                                                 (order.status == 'ĐÃ HỦY' ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'))} + ' px-3 py-1 rounded-full text-xs font-bold'"
+                                      th:text="${order.status}">CHỜ DUYỆT</span>
                             </div>
-                            <div class="flex justify-between items-center">
-                                <span class="text-pink-600 font-bold" th:text="${#numbers.formatDecimal(order.totalAmount, 0, 'COMMA', 0, 'POINT')} + ' đ'"></span>
-                                <span class="bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full text-xs font-bold" th:text="${order.status}">Chờ duyệt</span>
+
+                            <div class="text-xs text-gray-500 space-y-1 mb-3 border-t border-b border-gray-50 py-2"
+                                 th:if="${order.orderDetails != null && !order.orderDetails.isEmpty()}">
+                                <div th:each="detail : ${order.orderDetails}" class="flex justify-between">
+                                    <span>
+                                        <span class="font-bold text-pink-600" th:text="${detail.quantity} + 'x'">1x</span>
+                                        <span th:text="${detail.product != null ? detail.product.name : 'Sản phẩm hoa'}">Hoa</span>
+                                    </span>
+                                    <span th:text="${#numbers.formatDecimal(detail.price * detail.quantity, 0, 'COMMA', 0, 'POINT')} + ' đ'"></span>
+                                </div>
+                            </div>
+
+                            <div class="flex justify-between items-center text-sm">
+                                <span class="text-gray-500 truncate max-w-xs" th:text="${order.customerAddress}">Địa chỉ</span>
+                                <span class="text-pink-600 font-bold text-base"
+                                      th:text="${#numbers.formatDecimal(order.totalAmount, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</span>
                             </div>
                         </div>
                     </div>
-                    -->
                 </div>
             </div>
         </div>

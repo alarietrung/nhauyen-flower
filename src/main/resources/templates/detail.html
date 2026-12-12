@@ -64,9 +64,10 @@
                             </button>
                         </form>
                         
-                        <button class="border-2 border-pink-400 text-pink-600 py-3 px-8 rounded-full font-bold hover:bg-pink-50 transition">
+                        <a th:href="'tel:' + ${shopPhone}"
+                           class="border-2 border-pink-400 text-pink-600 py-3 px-8 rounded-full font-bold hover:bg-pink-50 transition text-center inline-flex items-center justify-center">
                             <i class="fas fa-phone-alt mr-2"></i> Gọi Tư Vấn
-                        </button>
+                        </a>
                     </div>
                     
                     <p class="mt-6 text-sm text-gray-400 italic">

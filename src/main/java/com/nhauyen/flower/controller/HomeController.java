@@ -3,12 +3,13 @@ package com.nhauyen.flower.controller;
 import com.nhauyen.flower.entity.Product;
 import com.nhauyen.flower.repository.CategoryRepository;
 import com.nhauyen.flower.repository.ProductRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -16,72 +17,89 @@ import org.springframework.web.bind.annotation.RequestParam;
 @Controller
 public class HomeController {
 
-    @Autowired
-    private ProductRepository productRepository;
+    private static final int PAGE_SIZE = 12;
 
-    @Autowired
-    private CategoryRepository categoryRepository;
+    private final ProductRepository productRepository;
+    private final CategoryRepository categoryRepository;
 
-    // Số sản phẩm trên mỗi trang (Anh có thể sửa số này tùy thích)
-    private final int PAGE_SIZE = 12;
+    public HomeController(ProductRepository productRepository, CategoryRepository categoryRepository) {
+        this.productRepository = productRepository;
+        this.categoryRepository = categoryRepository;
+    }
 
-    // 1. Trang chủ (Có phân trang)
     @GetMapping("/")
     public String home(Model model, @RequestParam(defaultValue = "0") int page) {
-        Pageable pageable = PageRequest.of(page, PAGE_SIZE);
+        int safePage = Math.max(page, 0);
+        Pageable pageable = PageRequest.of(safePage, PAGE_SIZE);
         Page<Product> productPage = productRepository.findAll(pageable);
-        
-        model.addAttribute("products", productPage.getContent()); // Danh sách hoa của trang hiện tại
-        model.addAttribute("categories", categoryRepository.findAll());
-        
-        // Gửi thông tin phân trang sang HTML
-        model.addAttribute("currentPage", page);
-        model.addAttribute("totalPages", productPage.getTotalPages());
-        
+
+        if (productPage.getTotalPages() > 0 && safePage >= productPage.getTotalPages()) {
+            safePage = productPage.getTotalPages() - 1;
+            productPage = productRepository.findAll(PageRequest.of(safePage, PAGE_SIZE));
+        }
+
+        populateCatalogModel(model, productPage, safePage);
         return "index";
     }
 
-    // 2. Tìm kiếm sản phẩm (Có phân trang)
     @GetMapping("/search")
-    public String search(@RequestParam("keyword") String keyword, 
-                         @RequestParam(defaultValue = "0") int page, 
+    public String search(@RequestParam(value = "keyword", defaultValue = "") String keyword,
+                         @RequestParam(defaultValue = "0") int page,
                          Model model) {
-        Pageable pageable = PageRequest.of(page, PAGE_SIZE);
-        Page<Product> productPage = productRepository.findByNameContainingIgnoreCase(keyword, pageable);
-        
-        model.addAttribute("products", productPage.getContent());
-        model.addAttribute("categories", categoryRepository.findAll());
-        model.addAttribute("keyword", keyword);
-        
-        model.addAttribute("currentPage", page);
-        model.addAttribute("totalPages", productPage.getTotalPages());
-        
+        String trimmedKeyword = keyword != null ? keyword.trim() : "";
+        int safePage = Math.max(page, 0);
+        Pageable pageable = PageRequest.of(safePage, PAGE_SIZE);
+
+        Page<Product> productPage = StringUtils.hasText(trimmedKeyword)
+                ? productRepository.findByNameContainingIgnoreCase(trimmedKeyword, pageable)
+                : productRepository.findAll(pageable);
+
+        if (productPage.getTotalPages() > 0 && safePage >= productPage.getTotalPages()) {
+            safePage = productPage.getTotalPages() - 1;
+            Pageable adjusted = PageRequest.of(safePage, PAGE_SIZE);
+            productPage = StringUtils.hasText(trimmedKeyword)
+                    ? productRepository.findByNameContainingIgnoreCase(trimmedKeyword, adjusted)
+                    : productRepository.findAll(adjusted);
+        }
+
+        populateCatalogModel(model, productPage, safePage);
+        model.addAttribute("keyword", trimmedKeyword);
         return "index";
     }
 
-    // 3. Lọc theo danh mục (Có phân trang)
     @GetMapping("/category/{id}")
-    public String filterByCategory(@PathVariable("id") Long id, 
+    public String filterByCategory(@PathVariable("id") Long id,
                                    @RequestParam(defaultValue = "0") int page,
                                    Model model) {
-        Pageable pageable = PageRequest.of(page, PAGE_SIZE);
+        int safePage = Math.max(page, 0);
+        Pageable pageable = PageRequest.of(safePage, PAGE_SIZE);
         Page<Product> productPage = productRepository.findByCategoryId(id, pageable);
-        
-        model.addAttribute("products", productPage.getContent());
-        model.addAttribute("categories", categoryRepository.findAll());
-        model.addAttribute("categoryId", id); // Lưu lại ID danh mục để phân trang biết đang ở mục nào
-        
-        model.addAttribute("currentPage", page);
-        model.addAttribute("totalPages", productPage.getTotalPages());
-        
+
+        if (productPage.getTotalPages() > 0 && safePage >= productPage.getTotalPages()) {
+            safePage = productPage.getTotalPages() - 1;
+            productPage = productRepository.findByCategoryId(id, PageRequest.of(safePage, PAGE_SIZE));
+        }
+
+        populateCatalogModel(model, productPage, safePage);
+        model.addAttribute("categoryId", id);
+        categoryRepository.findById(id).ifPresent(cat -> model.addAttribute("categoryName", cat.getName()));
         return "index";
     }
 
-    // 4. Chi tiết sản phẩm (Giữ nguyên)
     @GetMapping("/product/{id}")
-    public String productDetail(@PathVariable("id") Long id, Model model) {
+    public String productDetail(@PathVariable("id") Long id, Model model, HttpServletResponse response) {
         Product product = productRepository.findById(id).orElse(null);
+        if (product == null) {
+            response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+        }
         model.addAttribute("product", product);
         return "detail";
+    }
+
+    private void populateCatalogModel(Model model, Page<Product> productPage, int currentPage) {
+        model.addAttribute("products", productPage.getContent());
+        model.addAttribute("categories", categoryRepository.findAll());
+        model.addAttribute("currentPage", currentPage);
+        model.addAttribute("totalPages", productPage.getTotalPages());
     }
 }

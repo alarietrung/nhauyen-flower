@@ -32,6 +32,8 @@
             </a>
         </div>
 
+        <div th:if="${error}" class="relative z-10 mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm font-medium" th:text="${error}"></div>
+
         <!-- Form (QUAN TRỌNG: Đã sửa action thành th:action để có CSRF Token) -->
         <form th:action="@{/admin/categories/save}" method="post" th:object="${category}" class="relative z-10 space-y-6">
             

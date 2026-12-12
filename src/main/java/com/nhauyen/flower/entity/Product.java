@@ -1,6 +1,9 @@
 package com.nhauyen.flower.entity;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 
 @Entity
 @Table(name = "products")
@@ -10,11 +13,14 @@ public class Product {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotBlank(message = "Tên sản phẩm không được để trống")
     @Column(nullable = false)
     private String name;
 
+    @NotNull(message = "Giá bán không được để trống")
+    @DecimalMin(value = "0.0", inclusive = true, message = "Giá bán không được âm")
     private Double price;
-    
+
     private String image;
 
     @Column(columnDefinition = "TEXT")
@@ -34,7 +40,6 @@ public class Product {
         this.category = category;
     }
 
-    // Getter & Setter
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public String getName() { return name; }
